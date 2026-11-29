@@ -1,0 +1,71 @@
+# Ingress proxy in front of Palace Server, in the same Cloud Run instance.
+#
+# The nginx image renders this template into /etc/nginx/conf.d/default.conf
+# at start. Only ${PALACE_BOOTSTRAP_TOKEN} is replaced (NGINX_ENVSUBST_FILTER);
+# every other $ is an nginx variable. With an empty token, /bootstrap is
+# always 404.
+#
+# - /metrics and anything under it: 404.
+# - /bootstrap: 404 unless bootstrap is on and X-Bootstrap-Token matches.
+# - everything else: Palace on 127.0.0.1:8080.
+
+# Room for the 48-character token as a map key.
+map_hash_bucket_size 128;
+
+map $http_x_bootstrap_token $palace_bootstrap_header_ok {
+    default 0;
+    "${PALACE_BOOTSTRAP_TOKEN}" 1;
+}
+
+map "${PALACE_BOOTSTRAP_TOKEN}" $palace_bootstrap_on {
+    default 1;
+    "" 0;
+}
+
+map "$palace_bootstrap_on$palace_bootstrap_header_ok" $palace_bootstrap_allowed {
+    default 0;
+    "11" 1;
+}
+
+upstream palace {
+    server 127.0.0.1:8080;
+    keepalive 16;
+}
+
+server {
+    listen 8081;
+    server_tokens off;
+    client_max_body_size 32m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Connection "";
+    proxy_connect_timeout 5s;
+    proxy_send_timeout 3600s;
+    proxy_read_timeout 3600s;
+    # Pass streamed responses through as they arrive.
+    proxy_buffering off;
+
+    location = /metrics {
+        return 404;
+    }
+
+    location ^~ /metrics/ {
+        return 404;
+    }
+
+    location = /bootstrap {
+        if ($palace_bootstrap_allowed = 0) {
+            return 404;
+        }
+        proxy_pass http://palace;
+    }
+
+    location ^~ /bootstrap/ {
+        return 404;
+    }
+
+    location / {
+        proxy_pass http://palace;
+    }
+}

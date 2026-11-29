@@ -1,0 +1,24 @@
+# Copy to terraform.tfvars and fill in. Never commit terraform.tfvars.
+# Prefer: export TF_VAR_license_key=... instead of writing it here.
+
+project_id = "your-project-id"
+region     = "europe-west3"
+domain     = "palace.yourco.com"
+
+# Cloud DNS managed zone (its name, not its DNS name) that holds the domain.
+# Or set manage_dns = false and create the A record from the lb_ip output.
+manage_dns    = true
+dns_zone_name = "yourco-com"
+
+# Sizes: see README for the cost of each.
+min_instances = 2
+max_instances = 4
+palace_cpu    = "1"
+palace_memory = "1Gi"
+db_tier       = "db-custom-1-3840"
+
+# true for monthly plans (license renews online).
+monthly_license = false
+
+# Set to false after you create the first admin, then apply again.
+enable_bootstrap = true
