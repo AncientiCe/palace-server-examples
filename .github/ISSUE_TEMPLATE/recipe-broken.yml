@@ -1,0 +1,42 @@
+name: Recipe broken
+description: One of the setups in this repo didn't work for you.
+title: "Broken: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Remove license keys, passwords, tokens, database URLs and internal hostnames from anything you paste.**
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Setup
+      options: [compose, digitalocean, kubernetes]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Palace Server version
+      placeholder: "0.8.1"
+    validations:
+      required: true
+  - type: input
+    id: step
+    attributes:
+      label: Which step failed?
+      placeholder: "3. Deploy"
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output (secrets removed)
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Docker/Kubernetes/Terraform versions, cloud region.

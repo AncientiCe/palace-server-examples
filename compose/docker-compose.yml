@@ -1,0 +1,75 @@
+# Palace Server on one machine: Caddy (HTTPS) + Palace Server + Postgres.
+#
+#   cp .env.example .env   # fill in the required values
+#   docker compose up -d
+#
+# Caddy gets a certificate for PALACE_DOMAIN automatically. Only Caddy is
+# reachable from outside; Palace Server and Postgres stay on the private
+# Compose network.
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      palace-server:
+        condition: service_healthy
+    environment:
+      PALACE_DOMAIN: "${PALACE_DOMAIN:?set PALACE_DOMAIN in .env}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  palace-server:
+    image: ghcr.io/ancientice/palace-server:${PALACE_VERSION:?set PALACE_VERSION in .env}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgres://palace_app:${PALACE_DB_APP_PASSWORD:?set PALACE_DB_APP_PASSWORD in .env}@postgres:5432/palace"
+      PALACE_PUBLIC_URL: "https://${PALACE_DOMAIN}"
+      PALACE_LICENSE_KEY: "${PALACE_LICENSE_KEY:?set PALACE_LICENSE_KEY in .env}"
+      PALACE_JWT_SECRET: "${PALACE_JWT_SECRET:?set PALACE_JWT_SECRET in .env}"
+      # Set only for the first start, then remove it (see README).
+      PALACE_BOOTSTRAP_TOKEN: "${PALACE_BOOTSTRAP_TOKEN:-}"
+      # Monthly plans: uncomment so the license renews itself.
+      # PALACE_LICENSE_API_URL: "https://api.palacememory.com/api/licenses/validate"
+    # Hardening: no root, no extra privileges, read-only filesystem.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8080/readyz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  postgres:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: palace
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}"
+      POSTGRES_DB: palace
+      # Read once by initdb/01-palace-app-role.sh on the first start.
+      PALACE_DB_APP_PASSWORD: "${PALACE_DB_APP_PASSWORD}"
+    volumes:
+      # Postgres 18 images keep data under /var/lib/postgresql/<major>/.
+      - palace_postgres_data:/var/lib/postgresql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U palace -d palace"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  palace_postgres_data:
+  caddy_data:
+  caddy_config:

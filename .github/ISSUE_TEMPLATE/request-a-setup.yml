@@ -1,0 +1,44 @@
+name: Request a setup
+description: Ask for a deployment recipe that isn't here yet.
+title: "Setup request: "
+labels: ["stack-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the open requests first and add a 👍 to one that matches.
+        **Never paste license keys, passwords, tokens, database URLs or internal hostnames.**
+  - type: dropdown
+    id: cloud
+    attributes:
+      label: Where would you run Palace?
+      options: [AWS, Google Cloud, Azure, DigitalOcean, Hetzner, On-premises / own hardware, Other]
+    validations:
+      required: true
+  - type: input
+    id: compute
+    attributes:
+      label: Compute
+      placeholder: "EKS, ECS Fargate, Cloud Run, a VM, Nomad..."
+    validations:
+      required: true
+  - type: input
+    id: database
+    attributes:
+      label: Database
+      placeholder: "RDS, Aurora, Cloud SQL, Azure Flexible Server, self-run Postgres..."
+  - type: input
+    id: iac
+    attributes:
+      label: Infrastructure-as-code tool
+      placeholder: "Terraform, OpenTofu, Pulumi, CDK, Bicep, Ansible, none"
+  - type: dropdown
+    id: team
+    attributes:
+      label: Team size
+      options: ["1-10", "11-50", "51-250", "250+"]
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: Air-gapped, region or data residency, compliance, existing VPC or cluster, SSO provider.

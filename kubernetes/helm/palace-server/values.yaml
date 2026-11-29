@@ -1,0 +1,92 @@
+image:
+  repository: ghcr.io/ancientice/palace-server
+  # Defaults to the chart appVersion when empty.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+replicas: 2
+
+# Public HTTPS URL clients use. OIDC redirect URLs are built from it.
+publicUrl: "https://palace.example.com"
+
+env:
+  # `all` runs the API and the embedding worker. Use `api` and `worker`
+  # in separate releases to scale them apart.
+  PALACE_ROLE: "all"
+  # Keep replicas x this below your database's connection limit.
+  PALACE_DB_MAX_CONNECTIONS: "10"
+  # Monthly plans: "https://api.palacememory.com/api/licenses/validate".
+  # Leave empty for annual licenses and offline installs.
+  PALACE_LICENSE_API_URL: ""
+
+# Kubernetes Secret with these keys (see README):
+#   database-url     postgres://palace_app:...@host:5432/palace?sslmode=verify-full
+#   license-key      your Palace license key
+#   jwt-secret       openssl rand -hex 32, shared by all replicas
+#   bootstrap-token  optional, first install only, then remove it
+existingSecret: palace-server
+
+# Optional: mount your database's CA certificate for sslmode=verify-full.
+# Create it with: kubectl create configmap palace-db-ca --from-file=ca.crt=<file>
+# and add `&sslrootcert=/etc/palace/db-ca/ca.crt` to the database URL.
+dbCaConfigMap: ""
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: ""
+  host: palace.example.com
+  annotations: {}
+  # For example, with cert-manager:
+  #   cert-manager.io/cluster-issuer: letsencrypt
+  tls:
+    enabled: true
+    secretName: palace-server-tls
+  # /metrics has no authentication and /bootstrap is only needed once, so
+  # the Ingress sends both to a tiny backend that answers 404.
+  blockPrivatePaths: true
+  denyBackendImage: nginxinc/nginx-unprivileged:1.27-alpine
+
+networkPolicy:
+  enabled: false
+  # Namespace labels of your ingress controller (allowed in on port 8080).
+  ingressNamespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: ingress-nginx
+  # Extra sources allowed to reach port 8080, for example Prometheus.
+  extraIngressFrom: []
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# The image runs as UID/GID 10001 and writes nothing to disk.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  # Measured: about 115 MiB idle with the embedding model loaded, about
+  # 500 MiB peak while embedding memories and serving searches.
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

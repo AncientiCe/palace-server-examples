@@ -1,0 +1,46 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose config
+        working-directory: compose
+        run: |
+          cp .env.example .env
+          sed -i 's/^PALACE_LICENSE_KEY=$/PALACE_LICENSE_KEY=x/; s/^PALACE_JWT_SECRET=$/PALACE_JWT_SECRET=x/; s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=x/; s/^PALACE_DB_APP_PASSWORD=$/PALACE_DB_APP_PASSWORD=x/' .env
+          docker compose config --quiet
+
+  terraform:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: digitalocean
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  helm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint kubernetes/helm/palace-server
+      - name: Render and check manifests
+        run: |
+          helm template palace kubernetes/helm/palace-server \
+            --set ingress.enabled=true --set networkPolicy.enabled=true \
+            > rendered.yaml
+          docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary < rendered.yaml

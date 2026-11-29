@@ -1,0 +1,119 @@
+#cloud-config
+# Rendered by Terraform. Installs Docker, prepares the database, starts
+# Caddy + Palace Server. Secrets land in root-only files under /opt/palace.
+
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - postgresql-client
+
+write_files:
+  - path: /opt/palace/docker-compose.yml
+    permissions: "0644"
+    content: |
+      services:
+        caddy:
+          image: caddy:2
+          restart: unless-stopped
+          depends_on:
+            palace-server:
+              condition: service_healthy
+          environment:
+            PALACE_DOMAIN: "${domain}"
+          ports: ["80:80", "443:443", "443:443/udp"]
+          volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            - caddy_data:/data
+            - caddy_config:/config
+        palace-server:
+          image: ghcr.io/ancientice/palace-server:${palace_version}
+          restart: unless-stopped
+          env_file: .env
+          environment:
+            PALACE_PUBLIC_URL: "https://${domain}"
+            PALACE_DB_MAX_CONNECTIONS: "10"
+          volumes:
+            - ./db-ca.crt:/etc/palace/db-ca.crt:ro
+          read_only: true
+          cap_drop: [ALL]
+          security_opt: ["no-new-privileges:true"]
+          healthcheck:
+            test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8080/readyz || exit 1"]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+      volumes:
+        caddy_data:
+        caddy_config:
+
+  - path: /opt/palace/Caddyfile
+    permissions: "0644"
+    content: |
+      {$PALACE_DOMAIN} {
+        encode zstd gzip
+        @private path /metrics /bootstrap
+        respond @private 404
+        header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        reverse_proxy palace-server:8080
+      }
+
+  - path: /opt/palace/.env
+    permissions: "0600"
+    content: |
+      DATABASE_URL=${app_db_url}
+      PALACE_LICENSE_KEY=${license_key}
+      PALACE_JWT_SECRET=${jwt_secret}
+      PALACE_BOOTSTRAP_TOKEN=${bootstrap_token}
+%{ if monthly_license ~}
+      PALACE_LICENSE_API_URL=https://api.palacememory.com/api/licenses/validate
+%{ endif ~}
+
+  - path: /opt/palace/db-ca.crt
+    permissions: "0644"
+    content: |
+      ${indent(6, db_ca_cert)}
+
+  - path: /opt/palace/bootstrap.sh
+    permissions: "0700"
+    content: |
+      #!/bin/sh
+      # Creates the first organization and admin. Works once.
+      set -eu
+      [ "$#" -eq 3 ] || { echo "usage: $0 'Org Name' org-slug admin@example.com"; exit 2; }
+      body=$(printf '{"org_name":"%s","org_slug":"%s","admin_email":"%s"}' "$1" "$2" "$3")
+      cd /opt/palace
+      docker compose exec -T palace-server sh -c \
+        'curl -s -X POST http://127.0.0.1:8080/bootstrap -H "X-Bootstrap-Token: $PALACE_BOOTSTRAP_TOKEN" -H "Content-Type: application/json" -d "$1"' \
+        sh "$body"
+      echo
+      echo "Save api_key and org_id above. Then turn bootstrap off:"
+      echo "  sed -i '/^PALACE_BOOTSTRAP_TOKEN=/d' /opt/palace/.env && cd /opt/palace && docker compose up -d"
+
+  - path: /root/palace-db-setup.sh
+    permissions: "0700"
+    content: |
+      #!/bin/sh
+      # Runs once as the database admin: extensions + the palace_app role.
+      set -eu
+      ADMIN_URL='${admin_db_url}'
+      # The database firewall rule for this droplet is created right after
+      # the droplet, so wait until the database accepts connections.
+      i=0
+      until psql "$ADMIN_URL" -c 'select 1' >/dev/null 2>&1; do
+        i=$((i + 1)); [ "$i" -gt 60 ] && echo "database not reachable" && exit 1
+        sleep 10
+      done
+      psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -v app_password='${app_db_password}' <<'SQL'
+      CREATE EXTENSION IF NOT EXISTS vector;
+      CREATE EXTENSION IF NOT EXISTS pgcrypto;
+      SELECT 'CREATE ROLE palace_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD ' || quote_literal(:'app_password')
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'palace_app')\gexec
+      GRANT CONNECT, TEMPORARY ON DATABASE palace TO palace_app;
+      GRANT USAGE, CREATE ON SCHEMA public TO palace_app;
+      SQL
+
+runcmd:
+  - [systemctl, enable, --now, docker]
+  - [sh, -c, "/root/palace-db-setup.sh && rm -f /root/palace-db-setup.sh"]
+  - [sh, -c, "cd /opt/palace && docker compose up -d"]

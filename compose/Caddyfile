@@ -1,0 +1,12 @@
+{$PALACE_DOMAIN} {
+	encode zstd gzip
+
+	# Metrics and first-run bootstrap stay private. Run bootstrap from the
+	# host instead (see README).
+	@private path /metrics /bootstrap
+	respond @private 404
+
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	reverse_proxy palace-server:8080
+}

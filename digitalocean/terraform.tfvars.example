@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars and fill in. Never commit terraform.tfvars.
+# Prefer: export TF_VAR_license_key=... instead of writing it here.
+
+region   = "fra1"
+domain   = "palace.yourco.com"
+dns_zone = "yourco.com"
+
+ssh_key_fingerprints = ["aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"]
+ssh_allowed_cidrs    = ["203.0.113.4/32"]
+
+# Sizes: see README for the cost of each.
+droplet_size = "s-1vcpu-2gb"
+db_size      = "db-s-1vcpu-1gb"
+
+# true for monthly plans (license renews online).
+monthly_license = false

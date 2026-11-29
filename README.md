@@ -1,0 +1,48 @@
+# Palace Server examples
+
+Ready-to-run setups for [Palace Server](https://palacememory.com), shared
+memory for coding agents that you host yourself. Pick the one that matches
+your infrastructure, follow its README, and your team is connected in under
+half an hour.
+
+You run it, you own the data, and you pay your cloud provider directly.
+
+| Setup | Best for | Infra cost from | Guide |
+| --- | --- | --- | --- |
+| Docker Compose on one machine | Trials, teams up to about 25 | $12/month (any 2 GB VM) | [compose/](compose/) |
+| DigitalOcean (Terraform) | Managed database backups, no Kubernetes | $29.55/month | [digitalocean/](digitalocean/) |
+| Kubernetes (Helm) | Teams already on EKS, GKE, AKS, DOKS or k3s | Your cluster | [kubernetes/](kubernetes/) |
+
+Prices checked 2026-11-29, USD before tax. Each guide links its sources.
+The Palace license is billed separately: see
+[pricing](https://palacememory.com/pricing).
+
+## Every setup includes
+
+- HTTPS with automatic certificates.
+- Palace Server as a non-root user with a read-only filesystem and no Linux
+  capabilities.
+- PostgreSQL with pgvector, reachable only by Palace. Palace connects as a
+  role that cannot bypass row-level security.
+- `/metrics` and `/bootstrap` blocked from outside.
+- Upgrade, backup and restore steps.
+
+## Running something different?
+
+AWS, GCP, Azure, another IaC tool, an air-gapped network?
+[Request a setup](https://github.com/AncientiCe/palace-server-examples/issues/new?template=request-a-setup.yml).
+Requests with the most 👍 get built next. Already running Palace somewhere
+not listed here?
+[Share your setup](https://github.com/AncientiCe/palace-server-examples/issues/new?template=share-your-setup.yml).
+
+Never paste license keys, passwords, tokens or database URLs in an issue.
+
+## Documentation
+
+- [Palace docs](https://palacememory.com/docs): connect clients, SSO, admin API.
+- [Deploy guides](https://palacememory.com/deployment) on the website mirror this repo.
+
+## License
+
+The files in this repository are MIT licensed. Palace Server itself is
+commercial software and needs a license key.
