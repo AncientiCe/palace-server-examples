@@ -1,0 +1,19 @@
+# Only the ingress controller may reach Palace on 8080. The overlay sets
+# the ingress controller's namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: palace
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: palace-server
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - port: 8080
+          protocol: TCP

@@ -3,6 +3,9 @@
 A Helm chart for any Kubernetes cluster (EKS, GKE, AKS, DOKS, k3s and others)
 with a managed or self-run PostgreSQL that has pgvector.
 
+**Prefer plain YAML and `kubectl apply`, without Helm?** The same setup is in
+[`manifests/`](manifests/README.md) as plain files for `kubectl apply -k`.
+
 | What | Value |
 | --- | --- |
 | Good for | Teams that already run Kubernetes |

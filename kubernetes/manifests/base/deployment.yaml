@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: palace
+  labels:
+    app.kubernetes.io/name: palace-server
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: palace-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: palace-server
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: palace-server
+          image: ghcr.io/ancientice/palace-server:0.8.1
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8080
+          # Non-secret settings (PALACE_PUBLIC_URL and friends).
+          envFrom:
+            - configMapRef:
+                name: palace-config
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: palace-server
+                  key: database-url
+            - name: PALACE_LICENSE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: palace-server
+                  key: license-key
+            - name: PALACE_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: palace-server
+                  key: jwt-secret
+            - name: PALACE_BOOTSTRAP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: palace-server
+                  key: bootstrap-token
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            # About 115 MiB idle, about 500 MiB peak while embedding.
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi

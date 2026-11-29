@@ -1,0 +1,33 @@
+# The overlay sets the host, ingress class and TLS. /metrics has no
+# authentication and /bootstrap is only needed once, so both go to the deny
+# backend, which answers 404.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: palace
+spec:
+  rules:
+    - host: palace.example.com
+      http:
+        paths:
+          - path: /metrics
+            pathType: Exact
+            backend:
+              service:
+                name: palace-deny
+                port:
+                  name: http
+          - path: /bootstrap
+            pathType: Exact
+            backend:
+              service:
+                name: palace-deny
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: palace
+                port:
+                  name: http

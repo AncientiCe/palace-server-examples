@@ -1,0 +1,53 @@
+# Copy this folder, edit the values marked EDIT, then:
+#   kubectl apply -k .
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: palace # EDIT if you use another namespace
+
+resources:
+  - namespace.yaml
+  - ../base
+
+images:
+  - name: ghcr.io/ancientice/palace-server
+    newTag: "0.8.1" # EDIT to upgrade
+
+configMapGenerator:
+  - name: palace-config
+    literals:
+      - PALACE_PUBLIC_URL=https://palace.example.com # EDIT
+      - PALACE_ROLE=all
+      # Keep replicas x this well under your database's connection limit.
+      - PALACE_DB_MAX_CONNECTIONS=10
+      # Monthly plans only:
+      # - PALACE_LICENSE_API_URL=https://api.palacememory.com/api/licenses/validate
+
+patches:
+  # Your hostname, ingress class and TLS secret.
+  - target:
+      kind: Ingress
+      name: palace
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: palace.example.com # EDIT
+      - op: add
+        path: /spec/ingressClassName
+        value: nginx # EDIT: your ingress class
+      - op: add
+        path: /spec/tls
+        value:
+          - hosts: [palace.example.com] # EDIT
+            secretName: palace-tls
+      - op: add
+        path: /metadata/annotations
+        value:
+          cert-manager.io/cluster-issuer: letsencrypt # EDIT or remove
+  # The namespace your ingress controller runs in.
+  - target:
+      kind: NetworkPolicy
+      name: palace
+    patch: |-
+      - op: replace
+        path: /spec/ingress/0/from/0/namespaceSelector/matchLabels/kubernetes.io~1metadata.name
+        value: ingress-nginx # EDIT
