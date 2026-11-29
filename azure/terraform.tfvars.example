@@ -1,0 +1,26 @@
+# Copy to terraform.tfvars and fill in. Never commit terraform.tfvars.
+# Prefer: export TF_VAR_license_key=... instead of writing it here.
+
+location = "germanywestcentral"
+domain   = "palace.yourco.com"
+
+# Existing Azure DNS zone for the CNAME and TXT records. With
+# manage_dns = false, create the records from the dns_records output
+# yourself, then set dns_records_ready = true and apply again.
+manage_dns              = true
+dns_zone_name           = "yourco.com"
+dns_zone_resource_group = "dns-rg"
+
+# Sizes: see README for the cost of each.
+palace_cpu    = 0.5
+palace_memory = "1Gi"
+min_replicas  = 2
+max_replicas  = 3
+db_sku_name   = "B_Standard_B1ms"
+db_storage_mb = 32768
+
+# true for monthly plans (license renews online).
+monthly_license = false
+
+# Set to false after you create the first admin, then apply again.
+enable_bootstrap = true
