@@ -8,6 +8,10 @@ dns_zone = "yourco.com"
 ssh_key_fingerprints = ["aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"]
 ssh_allowed_cidrs    = ["203.0.113.4/32"]
 
+# "managed" (DigitalOcean Managed PostgreSQL) or "droplet" (Postgres on the
+# droplet itself, cheapest). See README for what each costs.
+database = "managed"
+
 # Sizes: see README for the cost of each.
 droplet_size = "s-1vcpu-2gb"
 db_size      = "db-s-1vcpu-1gb"

@@ -10,7 +10,7 @@ You run it, you own the data, and you pay your cloud provider directly.
 | Setup | Best for | Infra cost from | Guide |
 | --- | --- | --- | --- |
 | Docker Compose on one machine | Trials, teams up to about 25 | $12/month (any 2 GB VM) | [compose/](compose/) |
-| DigitalOcean (Terraform) | Managed database backups, no Kubernetes | $29.55/month | [digitalocean/](digitalocean/) |
+| DigitalOcean (Terraform) | Small teams on DigitalOcean; Postgres on the droplet or managed | $14.40/month ($29.55 with managed Postgres) | [digitalocean/](digitalocean/) |
 | AWS (Terraform, ECS Fargate + RDS) | Teams on AWS, managed containers and database | $112.74/month (us-east-1) | [aws/](aws/) |
 | Kubernetes (Helm) | Teams already on EKS, GKE, AKS, DOKS or k3s | Your cluster | [kubernetes/](kubernetes/) |
 | Kubernetes (plain kubectl) | The same, as plain YAML for `kubectl apply -k`, or for GitOps later | Your cluster | [kubernetes/manifests/](kubernetes/manifests/) |

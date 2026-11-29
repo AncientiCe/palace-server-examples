@@ -4,8 +4,14 @@ resource "digitalocean_vpc" "palace" {
 }
 
 # ── Database ──────────────────────────────────────────────────────────────────
+# Created only when var.database = "managed".
+
+locals {
+  managed_db = var.database == "managed"
+}
 
 resource "digitalocean_database_cluster" "pg" {
+  count                = local.managed_db ? 1 : 0
   name                 = "${var.name}-pg"
   engine               = "pg"
   version              = var.pg_version
@@ -16,17 +22,20 @@ resource "digitalocean_database_cluster" "pg" {
 }
 
 resource "digitalocean_database_db" "palace" {
-  cluster_id = digitalocean_database_cluster.pg.id
+  count      = local.managed_db ? 1 : 0
+  cluster_id = digitalocean_database_cluster.pg[0].id
   name       = "palace"
 }
 
 data "digitalocean_database_ca" "pg" {
-  cluster_id = digitalocean_database_cluster.pg.id
+  count      = local.managed_db ? 1 : 0
+  cluster_id = digitalocean_database_cluster.pg[0].id
 }
 
 # Only the Palace droplet can reach the database.
 resource "digitalocean_database_firewall" "pg" {
-  cluster_id = digitalocean_database_cluster.pg.id
+  count      = local.managed_db ? 1 : 0
+  cluster_id = digitalocean_database_cluster.pg[0].id
 
   rule {
     type  = "droplet"
@@ -37,6 +46,12 @@ resource "digitalocean_database_firewall" "pg" {
 # ── Secrets ───────────────────────────────────────────────────────────────────
 
 resource "random_password" "app_db" {
+  length  = 32
+  special = false
+}
+
+# Superuser password for Postgres on the droplet (database = "droplet").
+resource "random_password" "postgres" {
   length  = 32
   special = false
 }
@@ -52,26 +67,23 @@ resource "random_id" "bootstrap_token" {
 # ── Droplet ───────────────────────────────────────────────────────────────────
 
 locals {
-  db_host = digitalocean_database_cluster.pg.private_host
-  db_port = digitalocean_database_cluster.pg.port
-
-  admin_db_url = format(
+  admin_db_url = local.managed_db ? format(
     "postgres://%s:%s@%s:%s/%s?sslmode=require",
-    digitalocean_database_cluster.pg.user,
-    digitalocean_database_cluster.pg.password,
-    local.db_host,
-    local.db_port,
-    digitalocean_database_db.palace.name,
-  )
+    digitalocean_database_cluster.pg[0].user,
+    digitalocean_database_cluster.pg[0].password,
+    digitalocean_database_cluster.pg[0].private_host,
+    digitalocean_database_cluster.pg[0].port,
+    digitalocean_database_db.palace[0].name,
+  ) : ""
 
-  app_db_url = format(
+  app_db_url = local.managed_db ? format(
     "postgres://palace_app:%s@%s:%s/%s?sslmode=%s&sslrootcert=/etc/palace/db-ca.crt",
     random_password.app_db.result,
-    local.db_host,
-    local.db_port,
-    digitalocean_database_db.palace.name,
+    digitalocean_database_cluster.pg[0].private_host,
+    digitalocean_database_cluster.pg[0].port,
+    digitalocean_database_db.palace[0].name,
     var.db_sslmode,
-  )
+  ) : "postgres://palace_app:${random_password.app_db.result}@postgres:5432/palace"
 }
 
 resource "digitalocean_droplet" "palace" {
@@ -85,16 +97,18 @@ resource "digitalocean_droplet" "palace" {
   monitoring = true
 
   user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
-    domain          = var.domain
-    palace_version  = var.palace_version
-    license_key     = var.license_key
-    monthly_license = var.monthly_license
-    jwt_secret      = random_id.jwt_secret.hex
-    bootstrap_token = random_id.bootstrap_token.hex
-    app_db_url      = local.app_db_url
-    admin_db_url    = local.admin_db_url
-    app_db_password = random_password.app_db.result
-    db_ca_cert      = data.digitalocean_database_ca.pg.certificate
+    domain            = var.domain
+    palace_version    = var.palace_version
+    license_key       = var.license_key
+    monthly_license   = var.monthly_license
+    jwt_secret        = random_id.jwt_secret.hex
+    bootstrap_token   = random_id.bootstrap_token.hex
+    app_db_url        = local.app_db_url
+    admin_db_url      = local.admin_db_url
+    app_db_password   = random_password.app_db.result
+    postgres_password = random_password.postgres.result
+    managed_db        = local.managed_db
+    db_ca_cert        = local.managed_db ? data.digitalocean_database_ca.pg[0].certificate : ""
   })
 
   # Changing cloud-init later must not replace a running server.

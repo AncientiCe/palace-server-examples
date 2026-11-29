@@ -6,7 +6,9 @@ package_update: true
 packages:
   - docker.io
   - docker-compose-v2
+%{ if managed_db ~}
   - postgresql-client
+%{ endif ~}
 
 write_files:
   - path: /opt/palace/docker-compose.yml
@@ -33,8 +35,14 @@ write_files:
           environment:
             PALACE_PUBLIC_URL: "https://${domain}"
             PALACE_DB_MAX_CONNECTIONS: "10"
+%{ if managed_db ~}
           volumes:
             - ./db-ca.crt:/etc/palace/db-ca.crt:ro
+%{ else ~}
+          depends_on:
+            postgres:
+              condition: service_healthy
+%{ endif ~}
           read_only: true
           cap_drop: [ALL]
           security_opt: ["no-new-privileges:true"]
@@ -43,9 +51,29 @@ write_files:
             interval: 10s
             timeout: 5s
             retries: 12
+%{ if !managed_db ~}
+        postgres:
+          image: pgvector/pgvector:pg18
+          restart: unless-stopped
+          env_file: .env.postgres
+          environment:
+            POSTGRES_USER: palace
+            POSTGRES_DB: palace
+          volumes:
+            - palace_postgres_data:/var/lib/postgresql
+            - ./initdb:/docker-entrypoint-initdb.d:ro
+          healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U palace -d palace"]
+            interval: 5s
+            timeout: 5s
+            retries: 10
+%{ endif ~}
       volumes:
         caddy_data:
         caddy_config:
+%{ if !managed_db ~}
+        palace_postgres_data:
+%{ endif ~}
 
   - path: /opt/palace/Caddyfile
     permissions: "0644"
@@ -69,11 +97,6 @@ write_files:
       PALACE_LICENSE_API_URL=https://api.palacememory.com/api/licenses/validate
 %{ endif ~}
 
-  - path: /opt/palace/db-ca.crt
-    permissions: "0644"
-    content: |
-      ${indent(6, db_ca_cert)}
-
   - path: /opt/palace/bootstrap.sh
     permissions: "0700"
     content: |
@@ -89,6 +112,12 @@ write_files:
       echo
       echo "Save api_key and org_id above. Then turn bootstrap off:"
       echo "  sed -i '/^PALACE_BOOTSTRAP_TOKEN=/d' /opt/palace/.env && cd /opt/palace && docker compose up -d"
+%{ if managed_db ~}
+
+  - path: /opt/palace/db-ca.crt
+    permissions: "0644"
+    content: |
+      ${indent(6, db_ca_cert)}
 
   - path: /root/palace-db-setup.sh
     permissions: "0700"
@@ -112,8 +141,40 @@ write_files:
       GRANT CONNECT, TEMPORARY ON DATABASE palace TO palace_app;
       GRANT USAGE, CREATE ON SCHEMA public TO palace_app;
       SQL
+%{ else ~}
+
+  - path: /opt/palace/.env.postgres
+    permissions: "0600"
+    content: |
+      POSTGRES_PASSWORD=${postgres_password}
+      PALACE_DB_APP_PASSWORD=${app_db_password}
+
+  - path: /opt/palace/initdb/01-palace-app-role.sh
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      # Runs once, on the first start of an empty data volume.
+      set -eu
+      psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+        -v app_password="$PALACE_DB_APP_PASSWORD" -v db_name="$POSTGRES_DB" <<'SQL'
+      CREATE EXTENSION IF NOT EXISTS vector;
+      CREATE EXTENSION IF NOT EXISTS pgcrypto;
+      CREATE ROLE palace_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD :'app_password';
+      GRANT CONNECT, TEMPORARY ON DATABASE :"db_name" TO palace_app;
+      GRANT USAGE, CREATE ON SCHEMA public TO palace_app;
+      SQL
+
+  # Nightly database dump, kept 7 days. Droplet backups then always hold a
+  # consistent copy. Copy dumps off the droplet too.
+  - path: /etc/cron.d/palace-backup
+    permissions: "0644"
+    content: |
+      15 3 * * * root mkdir -p /var/backups/palace && cd /opt/palace && docker compose exec -T postgres pg_dump -U palace -Fc palace > /var/backups/palace/palace-$(date +\%F).dump && find /var/backups/palace -name '*.dump' -mtime +7 -delete
+%{ endif ~}
 
 runcmd:
   - [systemctl, enable, --now, docker]
+%{ if managed_db ~}
   - [sh, -c, "/root/palace-db-setup.sh && rm -f /root/palace-db-setup.sh"]
+%{ endif ~}
   - [sh, -c, "cd /opt/palace && docker compose up -d"]

@@ -57,6 +57,17 @@ variable "droplet_backups" {
   default     = true
 }
 
+variable "database" {
+  description = "\"managed\": DigitalOcean Managed PostgreSQL (daily backups, point-in-time recovery). \"droplet\": PostgreSQL in Docker on the droplet itself (cheapest; you look after backups and upgrades)."
+  type        = string
+  default     = "managed"
+
+  validation {
+    condition     = contains(["managed", "droplet"], var.database)
+    error_message = "database must be \"managed\" or \"droplet\"."
+  }
+}
+
 variable "db_size" {
   description = "Managed PostgreSQL size slug."
   type        = string
