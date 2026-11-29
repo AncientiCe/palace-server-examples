@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        dir: [digitalocean, aws]
+        dir: [digitalocean, aws, gcp, azure]
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -62,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck airgapped/build-bundle.sh linux-systemd/install.sh linux-systemd/bootstrap.sh compose/initdb/01-palace-app-role.sh aws/db-setup.sh
+        run: shellcheck airgapped/build-bundle.sh linux-systemd/install.sh linux-systemd/bootstrap.sh compose/initdb/01-palace-app-role.sh aws/db-setup.sh gcp/db-setup.sh azure/db-setup.sh azure/proxy-entrypoint.sh
       - name: systemd unit
         run: |
           # Stand-ins for the binary, user and settings the installer creates.
