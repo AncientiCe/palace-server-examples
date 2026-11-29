@@ -98,7 +98,7 @@ Follow [Connect clients](https://palacememory.com/docs/connect) with your URL.
 ```bash
 ssh root@<droplet_ip>
 cd /opt/palace
-sed -i 's#\(ghcr.io/ancientice/palace-server:\)[0-9.]*#\10.8.2#' docker-compose.yml   # new version
+nano docker-compose.yml   # set the new tag in ghcr.io/ancientice/palace-server:<version>
 docker compose pull && docker compose up -d
 ```
 
