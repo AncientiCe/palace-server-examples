@@ -1,0 +1,19 @@
+# Copy to terraform.tfvars and fill in. Never commit terraform.tfvars.
+# Prefer: export TF_VAR_license_key=... instead of writing it here.
+
+region            = "eu-central-1"
+domain            = "palace.yourco.com"
+route53_zone_name = "yourco.com"
+
+# Sizes: see README for the cost of each.
+cpu_architecture  = "ARM64"
+task_cpu          = 512
+task_memory       = 1024
+desired_count     = 2
+db_instance_class = "db.t4g.micro"
+
+# true for monthly plans (license renews online).
+monthly_license = false
+
+# Set to false after you create the first admin, then apply again.
+enable_bootstrap = true
