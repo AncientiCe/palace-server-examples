@@ -22,9 +22,12 @@ jobs:
 
   terraform:
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        dir: [digitalocean, aws]
     defaults:
       run:
-        working-directory: digitalocean
+        working-directory: ${{ matrix.dir }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -44,3 +47,26 @@ jobs:
             --set ingress.enabled=true --set networkPolicy.enabled=true \
             > rendered.yaml
           docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary < rendered.yaml
+
+  manifests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check the plain manifests
+        run: |
+          kubectl kustomize kubernetes/manifests/example > rendered.yaml
+          docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary < rendered.yaml
+
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck airgapped/build-bundle.sh linux-systemd/install.sh linux-systemd/bootstrap.sh compose/initdb/01-palace-app-role.sh aws/db-setup.sh
+      - name: systemd unit
+        run: |
+          # Stand-ins for the binary, user and settings the installer creates.
+          sudo useradd --system palace
+          sudo install -m 0755 /bin/true /usr/local/bin/palace-server
+          sudo install -d /etc/palace && sudo touch /etc/palace/palace.env
+          systemd-analyze verify linux-systemd/palace-server.service

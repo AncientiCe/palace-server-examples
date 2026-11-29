@@ -11,7 +11,11 @@ You run it, you own the data, and you pay your cloud provider directly.
 | --- | --- | --- | --- |
 | Docker Compose on one machine | Trials, teams up to about 25 | $12/month (any 2 GB VM) | [compose/](compose/) |
 | DigitalOcean (Terraform) | Managed database backups, no Kubernetes | $29.55/month | [digitalocean/](digitalocean/) |
+| AWS (Terraform, ECS Fargate + RDS) | Teams on AWS, managed containers and database | $112.74/month (us-east-1) | [aws/](aws/) |
 | Kubernetes (Helm) | Teams already on EKS, GKE, AKS, DOKS or k3s | Your cluster | [kubernetes/](kubernetes/) |
+| Kubernetes (plain kubectl) | The same, as plain YAML for `kubectl apply -k`, or for GitOps later | Your cluster | [kubernetes/manifests/](kubernetes/manifests/) |
+| Air-gapped (no internet) | Restricted networks, annual licenses | Your machine | [airgapped/](airgapped/) |
+| Linux without Docker (systemd) | Servers where Docker isn't allowed | $12/month (any 2 GB VM) | [linux-systemd/](linux-systemd/) |
 
 Prices checked 2026-11-29, USD before tax. Each guide links its sources.
 The Palace license is billed separately: see
@@ -19,7 +23,8 @@ The Palace license is billed separately: see
 
 ## Every setup includes
 
-- HTTPS with automatic certificates.
+- HTTPS, with automatic certificates (or your own certificate when
+  air-gapped).
 - Palace Server as a non-root user with a read-only filesystem and no Linux
   capabilities.
 - PostgreSQL with pgvector, reachable only by Palace. Palace connects as a
@@ -29,7 +34,7 @@ The Palace license is billed separately: see
 
 ## Running something different?
 
-AWS, GCP, Azure, another IaC tool, an air-gapped network?
+GCP, Azure, another IaC tool, an air-gapped network?
 [Request a setup](https://github.com/AncientiCe/palace-server-examples/issues/new?template=request-a-setup.yml).
 Requests with the most 👍 get built next. Already running Palace somewhere
 not listed here?
