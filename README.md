@@ -34,7 +34,7 @@ The Palace license is billed separately: see
 
 ## Running something different?
 
-GCP, Azure, another IaC tool, an air-gapped network?
+GCP, Azure, Nomad, another IaC tool?
 [Request a setup](https://github.com/AncientiCe/palace-server-examples/issues/new?template=request-a-setup.yml).
 Requests with the most 👍 get built next. Already running Palace somewhere
 not listed here?
