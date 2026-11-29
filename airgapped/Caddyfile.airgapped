@@ -1,0 +1,18 @@
+{
+	# No internet: never try to get certificates automatically.
+	auto_https disable_certs
+}
+
+{$PALACE_DOMAIN} {
+	# Your certificate and key, issued by your internal CA.
+	tls /certs/cert.pem /certs/key.pem
+
+	encode zstd gzip
+
+	@private path /metrics /bootstrap
+	respond @private 404
+
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	reverse_proxy palace-server:8080
+}

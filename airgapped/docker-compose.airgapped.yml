@@ -1,0 +1,13 @@
+# Offline overrides for ../compose/docker-compose.yml:
+# never pull images, and serve HTTPS with your own certificate instead of
+# asking Let's Encrypt (which needs internet).
+services:
+  caddy:
+    pull_policy: never
+    volumes:
+      - ./Caddyfile.airgapped:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+  palace-server:
+    pull_policy: never
+  postgres:
+    pull_policy: never
