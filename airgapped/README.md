@@ -25,18 +25,18 @@ Encrypt.
 ```bash
 git clone https://github.com/AncientiCe/palace-server-examples.git
 cd palace-server-examples/airgapped
-./build-bundle.sh 0.8.1
+./build-bundle.sh 0.8.2
 ```
 
-This writes `palace-airgapped-0.8.1.tar.gz` and its `.sha256`. Move both
+This writes `palace-airgapped-0.8.2.tar.gz` and its `.sha256`. Move both
 to the offline machine with your approved transfer process.
 
 ## 2. Load it (offline machine)
 
 ```bash
-sha256sum -c palace-airgapped-0.8.1.tar.gz.sha256
-tar -xzf palace-airgapped-0.8.1.tar.gz
-cd palace-airgapped-0.8.1
+sha256sum -c palace-airgapped-0.8.2.tar.gz.sha256
+tar -xzf palace-airgapped-0.8.2.tar.gz
+cd palace-airgapped-0.8.2
 gunzip -c images.tar.gz | docker load
 ```
 

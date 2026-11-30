@@ -1,14 +1,14 @@
 #!/bin/sh
 # Build an offline bundle on a machine WITH internet access.
 #
-#   ./build-bundle.sh 0.8.1
+#   ./build-bundle.sh 0.8.2
 #
 # Produces palace-airgapped-<version>.tar.gz (+ .sha256) holding the three
 # container images and the Compose setup. Copy both files to the offline
 # machine and follow README.md there.
 set -eu
 
-version="${1:?usage: $0 <palace-version>   for example: $0 0.8.1}"
+version="${1:?usage: $0 <palace-version>   for example: $0 0.8.2}"
 here="$(cd "$(dirname "$0")" && pwd)"
 out="palace-airgapped-${version}"
 images="ghcr.io/ancientice/palace-server:${version} pgvector/pgvector:pg18 caddy:2"
