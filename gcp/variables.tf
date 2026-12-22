@@ -23,7 +23,7 @@ variable "name" {
 variable "palace_version" {
   description = "Palace Server image tag to run."
   type        = string
-  default     = "0.8.2"
+  default     = "0.8.3"
 }
 
 variable "license_key" {

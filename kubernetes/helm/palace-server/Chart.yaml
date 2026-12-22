@@ -2,8 +2,8 @@ apiVersion: v2
 name: palace-server
 description: Palace Server, self-hosted shared memory for coding agents
 type: application
-version: 0.8.2
-appVersion: "0.8.2"
+version: 0.8.3
+appVersion: "0.8.3"
 home: https://palacememory.com
 sources:
   - https://github.com/AncientiCe/palace-server-examples
