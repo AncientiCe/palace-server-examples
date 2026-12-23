@@ -10,7 +10,7 @@ resources:
 
 images:
   - name: ghcr.io/ancientice/palace-server
-    newTag: "0.8.3" # EDIT to upgrade
+    newTag: "0.8.4" # EDIT to upgrade
 
 configMapGenerator:
   - name: palace-config

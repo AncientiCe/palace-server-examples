@@ -38,6 +38,8 @@ services:
       PALACE_JWT_SECRET: "${PALACE_JWT_SECRET:?set PALACE_JWT_SECRET in .env}"
       # Set only for the first start, then remove it (see README).
       PALACE_BOOTSTRAP_TOKEN: "${PALACE_BOOTSTRAP_TOKEN:-}"
+      # Days to keep audit events. Empty keeps them all.
+      PALACE_AUDIT_RETENTION_DAYS: "${PALACE_AUDIT_RETENTION_DAYS:-}"
       # Monthly plans: uncomment so the license renews itself.
       # PALACE_LICENSE_API_URL: "https://api.palacememory.com/api/licenses/validate"
     # Hardening: no root, no extra privileges, read-only filesystem.

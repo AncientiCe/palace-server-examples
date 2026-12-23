@@ -44,7 +44,7 @@ sudo PALACE_DOMAIN=palace.yourco.com PALACE_LICENSE_KEY='your-license-key' sh in
 
 Options, set the same way:
 
-- `PALACE_VERSION` to pick a version (default `0.8.3`).
+- `PALACE_VERSION` to pick a version (default `0.8.4`).
 - `PALACE_TARBALL=/path/to/palace-server-...tar.gz` to install a release
   you already downloaded.
 - `DATABASE_URL=postgres://palace_app:...@host:5432/palace` to use an

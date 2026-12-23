@@ -12,7 +12,7 @@
 #                    (run kubernetes/db-setup.sql there first)
 set -eu
 
-PALACE_VERSION="${PALACE_VERSION:-0.8.3}"
+PALACE_VERSION="${PALACE_VERSION:-0.8.4}"
 : "${PALACE_DOMAIN:?set PALACE_DOMAIN}"
 : "${PALACE_LICENSE_KEY:?set PALACE_LICENSE_KEY}"
 [ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 1; }

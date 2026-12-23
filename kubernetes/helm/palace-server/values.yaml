@@ -18,6 +18,9 @@ env:
   # Monthly plans: "https://api.palacememory.com/api/licenses/validate".
   # Leave empty for annual licenses and offline installs.
   PALACE_LICENSE_API_URL: ""
+  # Delete audit events older than this many days, for example "365".
+  # Leave empty to keep them all.
+  PALACE_AUDIT_RETENTION_DAYS: ""
 
 # Kubernetes Secret with these keys (see README):
 #   database-url     postgres://palace_app:...@host:5432/palace?sslmode=verify-full
