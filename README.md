@@ -9,7 +9,8 @@ You run it, you own the data, and you pay your cloud provider directly.
 
 | Setup | Best for | Infra cost from | Guide |
 | --- | --- | --- | --- |
-| Docker Compose on one machine | Trials, teams up to about 25 | $12/month (any 2 GB VM) | [compose/](compose/) |
+| Trial on your own machine | A first look: one command, sample data included | Free (your machine) | [trial/](trial/) |
+| Docker Compose on one machine | Teams up to about 25 | $12/month (any 2 GB VM) | [compose/](compose/) |
 | DigitalOcean (Terraform) | Small teams on DigitalOcean; Postgres on the droplet or managed | $14.40/month ($29.55 with managed Postgres) | [digitalocean/](digitalocean/) |
 | AWS (Terraform, ECS Fargate + RDS) | Teams on AWS, managed containers and database | $112.74/month (us-east-1) | [aws/](aws/) |
 | Google Cloud (Terraform, Cloud Run + Cloud SQL) | Teams on GCP, managed containers and database | $225.59/month (us-central1) | [gcp/](gcp/) |
@@ -23,7 +24,7 @@ Prices checked 2026-11-29, USD before tax. Each guide links its sources.
 The Palace license is billed separately: see
 [pricing](https://palacememory.com/pricing).
 
-## Every setup includes
+## Every setup except the trial includes
 
 - HTTPS, with automatic certificates (or your own certificate when
   air-gapped).

@@ -19,6 +19,12 @@ jobs:
           cp .env.example .env
           sed -i 's/^PALACE_LICENSE_KEY=$/PALACE_LICENSE_KEY=x/; s/^PALACE_JWT_SECRET=$/PALACE_JWT_SECRET=x/; s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=x/; s/^PALACE_DB_APP_PASSWORD=$/PALACE_DB_APP_PASSWORD=x/' .env
           docker compose config --quiet
+      - name: docker compose config (trial)
+        working-directory: trial
+        run: |
+          cp .env.example .env
+          sed -i 's/^PALACE_LICENSE_KEY=$/PALACE_LICENSE_KEY=x/' .env
+          docker compose config --quiet
 
   terraform:
     runs-on: ubuntu-24.04
@@ -62,7 +68,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck airgapped/build-bundle.sh linux-systemd/install.sh linux-systemd/bootstrap.sh compose/initdb/01-palace-app-role.sh aws/db-setup.sh gcp/db-setup.sh azure/db-setup.sh azure/proxy-entrypoint.sh
+        run: shellcheck airgapped/build-bundle.sh linux-systemd/install.sh linux-systemd/bootstrap.sh compose/initdb/01-palace-app-role.sh trial/secrets.sh trial/setup.sh aws/db-setup.sh gcp/db-setup.sh azure/db-setup.sh azure/proxy-entrypoint.sh
       - name: systemd unit
         run: |
           # Stand-ins for the binary, user and settings the installer creates.

@@ -1,0 +1,86 @@
+# Palace Server trial on your own machine, with sample data:
+#
+#   cp .env.example .env            # paste your license key
+#   docker compose run --rm trial
+#
+# Plain HTTP, reachable only from this machine. For a team, use ../compose.
+
+name: palace-trial
+
+services:
+  # Generates the secrets on the first run. They never leave the volume.
+  secrets:
+    image: ghcr.io/ancientice/palace-server:${PALACE_VERSION:?copy .env.example to .env first}
+    user: "0"
+    entrypoint: ["sh", "/trial/secrets.sh"]
+    network_mode: none
+    volumes:
+      - trial_secrets:/secrets
+      - ./secrets.sh:/trial/secrets.sh:ro
+
+  postgres:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    entrypoint:
+      - sh
+      - -c
+      - set -a; . /secrets/postgres.env; set +a; exec docker-entrypoint.sh postgres
+    environment:
+      POSTGRES_USER: palace
+      POSTGRES_DB: palace
+    volumes:
+      - trial_postgres:/var/lib/postgresql
+      - trial_secrets:/secrets:ro
+      - ../compose/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: the temporary server used during setup listens on a socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U palace -d palace"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  palace-server:
+    image: ghcr.io/ancientice/palace-server:${PALACE_VERSION}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - set -a; . /secrets/palace.env; set +a; exec palace-server
+    environment:
+      PALACE_LICENSE_KEY: "${PALACE_LICENSE_KEY:?paste your license key into .env (free evaluation at https://palacememory.com/trial)}"
+      PALACE_PUBLIC_URL: "http://localhost:${PALACE_PORT:-8080}"
+    ports:
+      - "127.0.0.1:${PALACE_PORT:-8080}:8080"
+    volumes:
+      - trial_secrets:/secrets:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8080/readyz || exit 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Creates the admin, loads sample-memories.jsonl, runs a first search and
+  # prints how to connect a client. Safe to run again.
+  trial:
+    image: ghcr.io/ancientice/palace-server:${PALACE_VERSION}
+    user: "0"
+    entrypoint: ["sh", "/trial/setup.sh"]
+    depends_on:
+      palace-server:
+        condition: service_healthy
+    environment:
+      PALACE_PORT: "${PALACE_PORT:-8080}"
+    volumes:
+      - trial_secrets:/secrets
+      - ./setup.sh:/trial/setup.sh:ro
+      - ./sample-memories.jsonl:/trial/sample-memories.jsonl:ro
+
+volumes:
+  trial_postgres:
+  trial_secrets:

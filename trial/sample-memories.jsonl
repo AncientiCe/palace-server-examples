@@ -1,0 +1,8 @@
+{"wing":"sample_shop","room":"incidents","content":"Incident, 14 March: the payment provider retried webhooks after a timeout and we charged 312 orders a second time. Fix: every charge now carries an idempotency key made from the order id."}
+{"wing":"sample_shop","room":"incidents","content":"Incident, 2 May: checkout was down for 18 minutes because a migration locked the orders table. Since then, indexes are always created with CREATE INDEX CONCURRENTLY."}
+{"wing":"sample_shop","room":"decisions","content":"Decision: we chose Postgres full-text search over Elasticsearch for the product catalog. 40,000 products fit easily and it is one less service to run."}
+{"wing":"sample_shop","room":"decisions","content":"Decision: prices are stored as integer cents, never as floats. Rounding errors in the old cart made invoices differ from receipts by a cent."}
+{"wing":"sample_shop","room":"decisions","content":"Decision: sessions live in Redis with a 30-day expiry. We rejected long-lived JWTs because support must be able to log a stolen device out at once."}
+{"wing":"sample_shop","room":"conventions","content":"Convention: releases go out Tuesday to Thursday before 15:00 with the deploy script in the ops repo. Nobody ships on a Friday."}
+{"wing":"sample_shop","room":"conventions","content":"Convention: every new API endpoint needs a contract test and an entry in the OpenAPI file before review."}
+{"wing":"sample_shop","room":"onboarding","content":"Local setup: run make dev, then make seed. If the seed step hangs, the mail container is missing; start it with docker compose up mail."}

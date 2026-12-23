@@ -1,8 +1,8 @@
 # Palace Server on one machine (Docker Compose)
 
 One machine runs Caddy (automatic HTTPS), Palace Server and Postgres with
-pgvector. This is the simplest production setup and the best way to try
-Palace.
+pgvector. This is the simplest production setup. For a quick look with
+sample data, start with [../trial](../trial/).
 
 | What | Value |
 | --- | --- |
@@ -102,7 +102,9 @@ offline, so leave it commented out.
 
 ## Local trial
 
-Set `PALACE_DOMAIN=localhost`. Caddy then uses its own local certificate
+To look around with sample data and no certificates, use [../trial](../trial/).
+
+To try this exact setup, set `PALACE_DOMAIN=localhost`. Caddy then uses its own local certificate
 authority, so your browser and clients will warn until you trust it.
 
 ## Troubleshooting
